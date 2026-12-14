@@ -1,138 +1,159 @@
-// Initialize Lucide Icons
-lucide.createIcons();
-
-// --- Mobile Menu Toggle ---
-const mobileMenuBtn = document.querySelector('.mobile-menu-btn');
-const mobileMenu = document.querySelector('.mobile-menu');
-const mobileNavLinks = document.querySelectorAll('.mobile-nav-links a');
-
-mobileMenuBtn.addEventListener('click', () => {
-    mobileMenu.classList.toggle('active');
-    // Change icon based on state
-    const icon = mobileMenu.classList.contains('active') ? 'x' : 'menu';
-    mobileMenuBtn.innerHTML = `<i data-lucide="${icon}"></i>`;
-    lucide.createIcons();
-});
-
-mobileNavLinks.forEach(link => {
-    link.addEventListener('click', () => {
-        mobileMenu.classList.remove('active');
-        mobileMenuBtn.innerHTML = `<i data-lucide="menu"></i>`;
-        lucide.createIcons();
-    });
-});
-
-// --- Typing Animation ---
-const words = ["Data Scientist", "ML Engineer", "Problem Solver"];
-let wordIndex = 0;
-let charIndex = 0;
-let isDeleting = false;
-const typingElement = document.querySelector('.typing-text');
-
-function type() {
-    const currentWord = words[wordIndex];
-    
-    if (isDeleting) {
-        typingElement.textContent = currentWord.substring(0, charIndex - 1);
-        charIndex--;
-    } else {
-        typingElement.textContent = currentWord.substring(0, charIndex + 1);
-        charIndex++;
-    }
-
-    let typeSpeed = isDeleting ? 50 : 100;
-
-    if (!isDeleting && charIndex === currentWord.length) {
-        typeSpeed = 2000; // Pause at end of word
-        isDeleting = true;
-    } else if (isDeleting && charIndex === 0) {
-        isDeleting = false;
-        wordIndex = (wordIndex + 1) % words.length;
-        typeSpeed = 500; // Pause before new word
-    }
-
-    setTimeout(type, typeSpeed);
-}
-
-// Start typing effect on load
 document.addEventListener("DOMContentLoaded", () => {
-    setTimeout(type, 1000);
-});
+    if (window.lucide) {
+        window.lucide.createIcons();
+    }
 
-// --- Scroll Reveal Animations ---
-function reveal() {
-    const reveals = document.querySelectorAll('.reveal');
-    const windowHeight = window.innerHeight;
-    const elementVisible = 100;
+    const menuToggle = document.querySelector(".menu-toggle");
+    const mobileNav = document.querySelector(".mobile-nav");
 
-    reveals.forEach(element => {
-        const elementTop = element.getBoundingClientRect().top;
-        if (elementTop < windowHeight - elementVisible) {
-            element.classList.add('active');
-        }
+    menuToggle?.addEventListener("click", () => {
+        const open = mobileNav.classList.toggle("open");
+        menuToggle.setAttribute("aria-expanded", String(open));
+        menuToggle.setAttribute("aria-label", open ? "Close menu" : "Open menu");
+        mobileNav.setAttribute("aria-hidden", String(!open));
+        document.body.classList.toggle("menu-open", open);
+        menuToggle.innerHTML = `<i data-lucide="${open ? "x" : "menu"}"></i>`;
+        window.lucide?.createIcons();
     });
+
+    mobileNav?.querySelectorAll("a").forEach((link) => {
+        link.addEventListener("click", () => {
+            mobileNav.classList.remove("open");
+            menuToggle?.setAttribute("aria-expanded", "false");
+            mobileNav.setAttribute("aria-hidden", "true");
+            document.body.classList.remove("menu-open");
+            if (menuToggle) {
+                menuToggle.innerHTML = '<i data-lucide="menu"></i>';
+                window.lucide?.createIcons();
+            }
+        });
+    });
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add("visible");
+                revealObserver.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.12 });
+
+    document.querySelectorAll(".reveal").forEach((element) => revealObserver.observe(element));
+
+    const navbar = document.querySelector("#navbar");
+    const sectionLinks = [...document.querySelectorAll(".desktop-nav a")];
+    const sections = sectionLinks
+        .map((link) => document.querySelector(link.getAttribute("href")))
+        .filter(Boolean);
+
+    const updatePageState = () => {
+        navbar?.classList.toggle("scrolled", window.scrollY > 40);
+        let current = "";
+        sections.forEach((section) => {
+            if (window.scrollY >= section.offsetTop - 180) current = section.id;
+        });
+        sectionLinks.forEach((link) => {
+            link.classList.toggle("active", link.getAttribute("href") === `#${current}`);
+        });
+    };
+
+    window.addEventListener("scroll", updatePageState, { passive: true });
+    updatePageState();
+
+    const canTilt = window.matchMedia("(pointer:fine)").matches && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (canTilt) {
+        document.querySelectorAll("[data-tilt]").forEach((element) => {
+            element.addEventListener("mousemove", (event) => {
+                const rect = element.getBoundingClientRect();
+                const x = (event.clientX - rect.left) / rect.width - .5;
+                const y = (event.clientY - rect.top) / rect.height - .5;
+                element.style.transform = `perspective(900px) rotateX(${y * -7}deg) rotateY(${x * 7}deg)`;
+            });
+            element.addEventListener("mouseleave", () => {
+                element.style.transform = "";
+            });
+        });
+    }
+
+    document.getElementById("year").textContent = new Date().getFullYear();
+});
+
+const canvas = document.getElementById("particleCanvas");
+const context = canvas?.getContext("2d");
+
+if (canvas && context) {
+    let width = 0;
+    let height = 0;
+    let particles = [];
+    let pointer = { x: -1000, y: -1000 };
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+    const resize = () => {
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = width * ratio;
+        canvas.height = height * ratio;
+        canvas.style.width = `${width}px`;
+        canvas.style.height = `${height}px`;
+        context.setTransform(ratio, 0, 0, ratio, 0, 0);
+        const count = Math.min(65, Math.floor(width / 22));
+        particles = Array.from({ length: count }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            vx: (Math.random() - .5) * .12,
+            vy: (Math.random() - .5) * .12,
+            size: Math.random() * 1.2 + .4
+        }));
+    };
+
+    const draw = () => {
+        context.clearRect(0, 0, width, height);
+        particles.forEach((particle, index) => {
+            if (!reduceMotion) {
+                particle.x += particle.vx;
+                particle.y += particle.vy;
+            }
+            if (particle.x < -10) particle.x = width + 10;
+            if (particle.x > width + 10) particle.x = -10;
+            if (particle.y < -10) particle.y = height + 10;
+            if (particle.y > height + 10) particle.y = -10;
+
+            context.beginPath();
+            context.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+            context.fillStyle = "rgba(72,215,255,.42)";
+            context.fill();
+
+            for (let next = index + 1; next < particles.length; next++) {
+                const other = particles[next];
+                const dx = particle.x - other.x;
+                const dy = particle.y - other.y;
+                const distance = Math.hypot(dx, dy);
+                if (distance < 115) {
+                    context.beginPath();
+                    context.moveTo(particle.x, particle.y);
+                    context.lineTo(other.x, other.y);
+                    context.strokeStyle = `rgba(72,215,255,${(1 - distance / 115) * .055})`;
+                    context.stroke();
+                }
+            }
+
+            const pointerDistance = Math.hypot(particle.x - pointer.x, particle.y - pointer.y);
+            if (pointerDistance < 130) {
+                context.beginPath();
+                context.moveTo(particle.x, particle.y);
+                context.lineTo(pointer.x, pointer.y);
+                context.strokeStyle = `rgba(154,114,255,${(1 - pointerDistance / 130) * .12})`;
+                context.stroke();
+            }
+        });
+        if (!reduceMotion) requestAnimationFrame(draw);
+    };
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("pointermove", (event) => {
+        pointer = { x: event.clientX, y: event.clientY };
+    }, { passive: true });
+    resize();
+    draw();
 }
-
-window.addEventListener('scroll', reveal);
-// Trigger once on load
-reveal();
-
-// --- Navbar Blur/Sticky Effect ---
-const navbar = document.querySelector('.navbar');
-window.addEventListener('scroll', () => {
-    if (window.scrollY > 50) {
-        navbar.style.background = 'rgba(15, 23, 42, 0.9)';
-        navbar.style.boxShadow = '0 4px 30px rgba(0, 0, 0, 0.1)';
-    } else {
-        navbar.style.background = 'rgba(15, 23, 42, 0.8)';
-        navbar.style.boxShadow = 'none';
-    }
-});
-
-// --- Form Validation & Handling ---
-const contactForm = document.getElementById('contactForm');
-const formStatus = document.getElementById('formStatus');
-
-contactForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-    
-    const name = document.getElementById('name').value.trim();
-    const email = document.getElementById('email').value.trim();
-    const message = document.getElementById('message').value.trim();
-
-    // Basic Validation
-    if (!name || !email || !message) {
-        formStatus.textContent = "Please fill out all fields.";
-        formStatus.className = "form-status status-error";
-        return;
-    }
-
-    // Email Validation Regex
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-        formStatus.textContent = "Please enter a valid email address.";
-        formStatus.className = "form-status status-error";
-        return;
-    }
-
-    // Simulate form submission
-    const submitBtn = contactForm.querySelector('button[type="submit"]');
-    const originalBtnText = submitBtn.innerHTML;
-    submitBtn.innerHTML = '<span>Sending...</span><i data-lucide="loader" class="btn-icon"></i>';
-    lucide.createIcons();
-    submitBtn.disabled = true;
-
-    setTimeout(() => {
-        formStatus.textContent = "Message sent successfully! I'll get back to you soon.";
-        formStatus.className = "form-status status-success";
-        contactForm.reset();
-        submitBtn.innerHTML = originalBtnText;
-        submitBtn.disabled = false;
-        lucide.createIcons();
-        
-        // Clear success message after 5 seconds
-        setTimeout(() => {
-            formStatus.textContent = "";
-        }, 5000);
-    }, 1500);
-});
